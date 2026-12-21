@@ -90,7 +90,9 @@ public final class TabTPSPlugin extends JavaPlugin implements TabTPSPlatform<Pla
     this.tabTPS = new TabTPS(this);
     this.registerCommands();
 
-    this.getServer().getPluginManager().registerEvents(new JoinQuitListener(this), this);
+    final JoinQuitListener joinQuitListener = new JoinQuitListener(this);
+    this.getServer().getPluginManager().registerEvents(joinQuitListener, this);
+    joinQuitListener.registerClientLoadedWorldListener();
 
     if (this.tabTPS.configManager().pluginSettings().updateChecker()) {
       this.getServer().getScheduler().runTaskAsynchronously(this, () ->

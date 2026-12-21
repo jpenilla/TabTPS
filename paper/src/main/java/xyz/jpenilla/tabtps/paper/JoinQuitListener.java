@@ -23,8 +23,12 @@
  */
 package xyz.jpenilla.tabtps.paper;
 
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.jspecify.annotations.NullMarked;
@@ -45,5 +49,33 @@ public final class JoinQuitListener implements Listener {
   @EventHandler
   public void onQuit(final PlayerQuitEvent e) {
     this.plugin.userService().handleQuit(e.getPlayer());
+  }
+
+  /**
+   * Registers a listener for Paper's PlayerClientLoadedWorldEvent, looked up by name
+   * because it is newer than the Paper API this module compiles against.
+   */
+  @SuppressWarnings("unchecked")
+  public void registerClientLoadedWorldListener() {
+    final Class<? extends Event> eventClass;
+    try {
+      eventClass = (Class<? extends Event>) Class.forName("io.papermc.paper.event.player.PlayerClientLoadedWorldEvent");
+    } catch (final ClassNotFoundException e) {
+      return;
+    }
+    this.plugin.getServer().getPluginManager().registerEvent(eventClass, this, EventPriority.MONITOR, (listener, event) -> {
+      if (eventClass.isInstance(event)) {
+        this.onClientLoadedWorld(((PlayerEvent) event).getPlayer());
+      }
+    }, this.plugin);
+  }
+
+  // The client drops a boss bar it receives before it has finished loading the world (as happens on join),
+  // so show it again once the client reports it has loaded.
+  private void onClientLoadedWorld(final Player player) {
+    final BukkitUser user = this.plugin.userService().userStorage().get(player.getUniqueId());
+    if (user != null && user.bossBar().enabled()) {
+      user.bossBar().startDisplay();
+    }
   }
 }
