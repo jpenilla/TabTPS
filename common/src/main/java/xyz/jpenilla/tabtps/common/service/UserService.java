@@ -155,11 +155,15 @@ public abstract class UserService<P, U extends User<P>> {
   public final void removeUser(final UUID uniqueId) {
     final U removed = this.userMap.remove(uniqueId);
     if (removed == null) {
-      throw new IllegalStateException("Cannot remove non-existing user " + uniqueId);
+      return;
     }
-    this.shutdownDisplays(removed);
-    if (removed.shouldSave()) {
-      this.saveUser(uniqueId, removed);
+    this.cleanupUser(uniqueId, removed);
+  }
+
+  private void cleanupUser(final UUID uniqueId, final U user) {
+    this.shutdownDisplays(user);
+    if (user.shouldSave()) {
+      this.saveUser(uniqueId, user);
     }
   }
 
@@ -173,6 +177,12 @@ public abstract class UserService<P, U extends User<P>> {
   }
 
   public final void handleJoin(final P platformPlayer) {
+    final UUID uniqueId = this.uuid(platformPlayer);
+    final U existing = this.userMap.get(uniqueId);
+    if (existing != null && existing.base() != platformPlayer && this.userMap.remove(uniqueId, existing)) {
+      this.cleanupUser(uniqueId, existing);
+    }
+
     final U user = this.user(platformPlayer);
 
     this.platform.tabTPS().findDisplayConfig(user).ifPresent(config -> {
