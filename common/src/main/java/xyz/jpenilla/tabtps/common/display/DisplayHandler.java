@@ -62,7 +62,7 @@ public final class DisplayHandler<D extends Display> {
     this.enabled = enabled;
   }
 
-  public void startDisplay() {
+  public synchronized void startDisplay() {
     this.stopDisplay();
     this.tabTPS.findDisplayConfig(this.user).ifPresent(config -> {
       final D task = this.displayFactory.apply(config);
@@ -72,11 +72,12 @@ public final class DisplayHandler<D extends Display> {
     });
   }
 
-  public void stopDisplay() {
-    if (this.futurePair != null) {
-      this.futurePair.future().cancel(false);
-      this.futurePair.runnable().disable();
+  public synchronized void stopDisplay() {
+    final RunnableFuturePair<D> pair = this.futurePair;
+    if (pair != null) {
       this.futurePair = null;
+      pair.future().cancel(false);
+      pair.runnable().disable();
     }
   }
 }
